@@ -1,0 +1,77 @@
+# ============================================================
+# ZWRT 固件云编译 · sync 同步工作流
+# 版本：Beta V1.0        冻结日期：2026-12-16
+# 频率：每 4 小时比对一次上游 next，SHA 变化才触发 build.yml
+# ============================================================
+name: Sync ZWRT Source
+
+# 每 4 小时检查一次上游 fxfall/ZWRT 的 next 分支。
+# 有更新才调用 build.yml 编译并发布；没更新就空跑几秒退出，不占用编译额度。
+# 判断依据是最新 Release 的 tag（形如 zwrt-20261216-2130-a1b2c3d）里带的 SHA。
+
+on:
+  schedule:
+    # cron 使用 UTC，+8 小时才是北京时间
+    # 0 */4 * * * => 北京时间 00:00 / 04:00 / 08:00 / 12:00 / 16:00 / 20:00
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  check:
+    name: 检查上游更新
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.cmp.outputs.changed }}
+      sha: ${{ steps.up.outputs.sha }}
+      short: ${{ steps.up.outputs.short }}
+    steps:
+      - name: Read upstream head
+        id: up
+        run: |
+          set -euo pipefail
+          SHA=$(git ls-remote https://github.com/fxfall/ZWRT.git refs/heads/next | cut -f1)
+          if [ -z "${SHA}" ]; then
+            echo "::error::读不到上游 fxfall/ZWRT@next"
+            exit 1
+          fi
+          SHORT=${SHA:0:7}
+          echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "short=${SHORT}" >> "$GITHUB_OUTPUT"
+          echo "上游最新：${SHA}（${SHORT}）"
+
+      - name: Compare with latest release
+        id: cmp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UP_SHORT: ${{ steps.up.outputs.short }}
+        run: |
+          set -euo pipefail
+          TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name' 2>/dev/null || true)
+          echo "最新 Release：${TAG:-（暂无）}"
+          if [ -z "${TAG}" ]; then
+            echo "还没有任何 Release，触发一次编译"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if printf '%s' "${TAG}" | grep -q -- "-${UP_SHORT}$"; then
+            echo "Release 已包含上游最新提交，跳过"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "上游有更新，触发编译"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: 编译并发布
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      config_file: "configs/my.config"
+      enable_ccache: true
+      all_kmods: true
