@@ -1,7 +1,8 @@
 # ============================================================
 # ZWRT 固件云编译 · sync 同步工作流
-# 版本：Beta V1.0        冻结日期：2026-12-16
+# 版本：Beta V1.1        更新日期：2026-12-16
 # 频率：每 4 小时比对一次上游 next，SHA 变化才触发 build.yml
+# V1.1 修复：调用 build.yml 需要 contents: write，顶层权限已提升
 # ============================================================
 name: Sync ZWRT Source
 
@@ -17,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -25,6 +26,9 @@ jobs:
     name: 检查上游更新
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       changed: ${{ steps.cmp.outputs.changed }}
       sha: ${{ steps.up.outputs.sha }}
