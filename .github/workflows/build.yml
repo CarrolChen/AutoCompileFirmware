@@ -1,8 +1,9 @@
 # ============================================================
 # ZWRT 固件云编译 · build 工作流
-# 版本：Beta V1.0        冻结日期：2026-12-16
+# 版本：Beta V1.1        更新日期：2026-12-17
 # 基线：上游 Build ZWRT Firmware 原始 workflow
-# 变更：定时同步已拆至 sync.yml / 全量 kmod 默认开启 / 三主题 feed
+# 变更：定时同步已拆至 sync.yml / 三主题 feed
+# V1.1 修复：全量 kmod 关闭（避免选中内核不支持的隐藏模块 kmod-polynomial）
 # ============================================================
 name: Build ZWRT Firmware
 
@@ -18,9 +19,9 @@ on:
         type: boolean
         default: true
       all_kmods:
-        description: "编译全部 kmod 模块并打包（默认开启，产物最全）"
+        description: "打包全部 kmod 模块（默认关闭；全量扫描会选中内核不支持的隐藏模块，易编译失败）"
         type: boolean
-        default: true
+        default: false
   # 定时同步已拆到 sync.yml，本工作流不再挂 schedule
   workflow_call:
     inputs:
