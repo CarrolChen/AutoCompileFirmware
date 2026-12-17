@@ -1,8 +1,9 @@
 # ============================================================
 # ZWRT 固件云编译 · sync 同步工作流
-# 版本：Beta V1.1        更新日期：2026-12-16
+# 版本：Beta V1.2        更新日期：2026-12-17
 # 频率：每 4 小时比对一次上游 next，SHA 变化才触发 build.yml
 # V1.1 修复：调用 build.yml 需要 contents: write，顶层权限已提升
+# V1.2 修复：all_kmods 改 false，不再打包全量 kmod 模块
 # ============================================================
 name: Sync ZWRT Source
 
@@ -78,4 +79,4 @@ jobs:
     with:
       config_file: "configs/my.config"
       enable_ccache: true
-      all_kmods: true
+      all_kmods: false
