@@ -1,9 +1,9 @@
 # ============================================================
-# ZWRT 固件云编译 · build 工作流
-# 版本：Beta V1.1        更新日期：2026-12-17
-# 基线：上游 Build ZWRT Firmware 原始 workflow
-# 变更：定时同步已拆至 sync.yml / 三主题 feed
-# V1.1 修复：全量 kmod 关闭（避免选中内核不支持的隐藏模块 kmod-polynomial）
+# ZWRT 固件云编译（build 工作流）
+# 版本：Beta V1.3
+# 更新日期：2026-12-19
+# 机型：star_sg350h
+# 作者：CarrolChen
 # ============================================================
 name: Build ZWRT Firmware
 
